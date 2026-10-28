@@ -1,0 +1,50 @@
+name: Deploy Serverless Cloud Function (CD)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target deployment environment"
+        required: true
+        default: "prod"
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+      gcp_region:
+        description: "GCP Region for Cloud Function"
+        required: true
+        default: "asia-south1"
+
+jobs:
+  deploy-cloud-function:
+    name: Deploy to Cloud Functions 2nd Gen
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      # Note: Configure Workload Identity Federation (WIF) or GCP Service Account Key in GitHub Secrets
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Set up Google Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy Cloud Function Triggered by Cloud Storage
+        run: |
+          gcloud functions deploy nearbee-csv-etl \
+            --gen2 \
+            --runtime=python311 \
+            --region=${{ inputs.gcp_region }} \
+            --source=cloud_function \
+            --entry-point=process_gcs_csv \
+            --trigger-event-filters="type=google.cloud.storage.object.v1.finalized" \
+            --trigger-event-filters="bucket=${{ secrets.GCS_INGESTION_BUCKET }}" \
+            --set-env-vars="GCP_PROJECT=${{ secrets.GCP_PROJECT_ID }},BQ_DATASET=nearbee,TABLE_CLEAN_BOOKINGS=bookings_clean,TABLE_DAILY_DEMAND=daily_demand" \
+            --memory=512Mi \
+            --timeout=120s

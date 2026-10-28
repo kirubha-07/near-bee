@@ -1,0 +1,4 @@
+# Supabase CLI project configuration
+# Note: Legacy migration files were excluded from this repository due to hardcoded demo credentials.
+# Complete database schema, RLS policies, storage buckets, and initial seeds are consolidated in supabase/setup.sql.
+project_id = "YOUR_SUPABASE_PROJECT_ID"
